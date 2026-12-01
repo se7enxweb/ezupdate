@@ -158,6 +158,88 @@ class eZUpdateSnapshot
     }
 
     /**
+     * The package operations of Composer's output: name => install, update or remove (the lines "- Installing x",
+     * "- Upgrading x", "- Downgrading x", "- Removing x", and the lock file's "- Locking x", "- Upgrading x" ...).
+     */
+    public static function parseOperations( $output )
+    {
+        $operations = array();
+        foreach ( preg_split( '/\r?\n/', (string)$output ) as $line )
+        {
+            $line = preg_replace( '/\x1b\[[0-9;]*m/', '', $line );
+            if ( preg_match( '#^\s*-\s+(Installing|Locking|Upgrading|Downgrading|Updating|Removing)\s+([a-z0-9_.-]+/[a-z0-9_.-]+)\b#i', $line, $m ) )
+            {
+                $verb = strtolower( $m[1] );
+                $operations[strtolower( $m[2] )] = $verb === 'installing' || $verb === 'locking' ? 'install' : ( $verb === 'removing' ? 'remove' : 'update' );
+            }
+        }
+        return $operations;
+    }
+
+    /**
+     * Composer update of these packages only (with their dependencies), guarded: a dry run first, and when it would
+     * also install, update or remove a package that is installed now and not in $packages (because vendor/ and the
+     * lock differ elsewhere, or a dependency would move), nothing runs and the answer names those packages. This is
+     * how an installation whose other packages must not be touched (a live site) installs or rolls back one package.
+     *
+     * @param string[] $packages the packages the run is about
+     * @param array $installed name => version installed now (the lock before the change)
+     * @return array exit, output, operations (name => kind), foreign (names it would touch besides)
+     */
+    public static function guardedUpdate( array $packages, array $installed, $onOutput = null )
+    {
+        $manager = eZUpdateManager::getInstance();
+        $arguments = array_merge( array( 'update' ), array_values( $packages ), array( '--with-dependencies', '--no-ansi', '--no-progress' ) );
+        $dry = $manager->run( array_merge( $arguments, array( '--dry-run' ) ), null, $onOutput );
+        $operations = self::parseOperations( $dry['output'] );
+        $foreign = array();
+        foreach ( $operations as $name => $kind )
+        {
+            if ( !in_array( $name, $packages, true ) && isset( $installed[$name] ) )
+            {
+                $foreign[] = $name;
+            }
+        }
+        if ( $dry['exit'] !== 0 || $foreign )
+        {
+            return array( 'exit' => $dry['exit'] !== 0 ? $dry['exit'] : 2, 'output' => $dry['output'], 'operations' => $operations, 'foreign' => $foreign );
+        }
+        $arguments[array_search( '--no-ansi', $arguments, true )] = '--ansi';
+        $real = $manager->run( $arguments, null, $onOutput );
+        return array( 'exit' => $real['exit'], 'output' => $real['output'], 'operations' => $operations, 'foreign' => array() );
+    }
+
+    /**
+     * Puts a snapshot back with a guarded update of only the packages that differ between the snapshot and the lock
+     * now, never a composer install of everything (see guardedUpdate()).
+     *
+     * @return array exit, output, restored, changed (names), foreign
+     */
+    public static function restoreTargeted( $id, $onOutput = null, $root = null )
+    {
+        $meta = self::fetch( $id );
+        if ( $meta === null )
+        {
+            return array( 'exit' => 1, 'output' => 'No snapshot ' . $id, 'restored' => false, 'changed' => array(), 'foreign' => array() );
+        }
+        $root = $root !== null ? rtrim( $root, '/' ) : eZSys::rootDir();
+        $now = self::lockVersions( $root . '/composer.lock' );
+        $diff = self::diff( $meta['versions'], $now );
+        $changed = array_values( array_unique( array_merge( array_keys( $diff['added'] ), array_keys( $diff['removed'] ), array_keys( $diff['changed'] ) ) ) );
+        $files = self::restore( $id, $onOutput, $root, false );
+        if ( !$files['restored'] )
+        {
+            return $files + array( 'changed' => $changed, 'foreign' => array() );
+        }
+        if ( !$changed )
+        {
+            return array( 'exit' => 0, 'output' => 'The lock is as in the snapshot already.', 'restored' => true, 'changed' => array(), 'foreign' => array() );
+        }
+        $result = self::guardedUpdate( $changed, array_diff_key( $now, array_flip( $changed ) ), $onOutput );
+        return array( 'exit' => $result['exit'], 'output' => $result['output'], 'restored' => true, 'changed' => $changed, 'foreign' => $result['foreign'] );
+    }
+
+    /**
      * The packages installed from source whose files were changed in place (composer status): their paths,
      * relative to the root.
      *

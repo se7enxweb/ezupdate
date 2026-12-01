@@ -17,6 +17,9 @@ Unreleased (branch appstore-wave1)
   requires the kernel.
 - Fixed: The AfterRunCommands get --allow-root-user as root for the runnable entry points of 6.0.15
   (bin/php/ezcache.php ...) too; the cache clear after a run failed as root, and the run with it.
+- Added: Guarded targeted updates (eZUpdateSnapshot::guardedUpdate, restoreTargeted, parseOperations): an update of
+  given packages with their dependencies only, refused after a dry run when it would touch another installed
+  package; a snapshot put back the same way instead of with composer install.
 - Added: Unit tests (phpunit.xml.dist, tests/unit).
 
 

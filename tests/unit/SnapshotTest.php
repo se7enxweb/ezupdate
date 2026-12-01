@@ -73,6 +73,18 @@ class SnapshotTest extends PHPUnit\Framework\TestCase
         $this->assertSame( array( 'b/b' => '1.0' ), $diff['removed'] );
     }
 
+    public function testOperations()
+    {
+        $output = "Lock file operations: 1 install, 1 update, 0 removals\n"
+                . "  - Locking \x1b[32mse7enxweb/xne\x1b[39m (v0.3.0.24)\n"
+                . "  - Upgrading symfony/yaml (v7.4.0 => v7.4.25)\n"
+                . "Package operations: 1 install, 0 updates, 1 removal\n"
+                . "  - Installing se7enxweb/xne (v0.3.0.24): Extracting archive\n"
+                . "  - Removing acme/old (1.0.0)\n";
+        $this->assertSame( array( 'se7enxweb/xne' => 'install', 'symfony/yaml' => 'update', 'acme/old' => 'remove' ),
+            eZUpdateSnapshot::parseOperations( $output ) );
+    }
+
     public function testComposerStatusPaths()
     {
         $output = "\x1b[33mYou have changes in the following dependencies:\x1b[0m\n"
