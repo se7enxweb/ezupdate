@@ -18,6 +18,7 @@ foreach ( array(
     'eZUpdateJob'             => 'ezupdatejob.php',
     'eZUpdateFunding'         => 'ezupdatefunding.php',
     'eZUpdateInventory'       => 'ezupdateinventory.php',
+    'eZUpdateSnapshot'        => 'ezupdatesnapshot.php',
 ) as $ezupdateClass => $ezupdateFile )
 {
     if ( !class_exists( $ezupdateClass ) )

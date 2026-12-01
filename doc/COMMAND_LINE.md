@@ -147,6 +147,30 @@ needs `[UpdateSettings] AllowUpdate=enabled`, a real `require`
 `AllowInstall=enabled`; dry runs always work. After a successful run the
 `[JobSettings] AfterRunCommands` run.
 
+### snapshot, snapshots, rollback, local-changes
+
+```sh
+php extension/ezupdate/bin/php/ezupdate.php require se7enxweb/eztags 2.4.9 --snapshot=before-eztags-249 --local-changes=refuse
+php extension/ezupdate/bin/php/ezupdate.php snapshot before-maintenance --label="Before the maintenance window"
+php extension/ezupdate/bin/php/ezupdate.php snapshots
+php extension/ezupdate/bin/php/ezupdate.php rollback before-eztags-249
+php extension/ezupdate/bin/php/ezupdate.php local-changes
+```
+
+- `--snapshot=<id>` (require, update): `composer.json` and `composer.lock` are kept in
+  `var/ezupdate/snapshots/<id>/` before Composer runs, and put back (with `composer install`) when Composer
+  fails, so a failed run leaves the packages as they were. An id is 8 to 64 letters, digits, `-` and `_`.
+- `--local-changes=ignore|refuse|stash` (require, update): packages installed from source whose files were changed
+  in place (`composer status`) stop the run (`refuse`) or are stashed first with `git stash` in each package
+  (`stash`, through git_manager's `GitManagerWorkingCopy`); `ignore` is the default, as before.
+- `snapshot <id>` keeps the two files now; `snapshots` lists them; `rollback <id>` puts a snapshot's files back
+  and runs `composer install`, then the `[JobSettings] AfterRunCommands`. The files a rollback replaces are kept
+  beside the snapshot (`before-rollback-<time>.json/.lock`). `[SnapshotSettings] KeepSnapshots` limits how many
+  snapshots are kept (default 30).
+- `local-changes` lists the packages with local changes (exit 1 when there are any).
+
+The App Store (extension/exp_app_store) installs and updates apps through these, on every node of a site.
+
 ### jobs
 
 ```

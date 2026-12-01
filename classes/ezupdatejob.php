@@ -28,6 +28,7 @@ class eZUpdateJob
         'update'          => true,
         'require-dry-run' => false,
         'require'         => true,
+        'rollback'        => true,
     );
 
     /** @var array */
@@ -123,9 +124,13 @@ class eZUpdateJob
      * @param string $kind      one of self::$kinds
      * @param array  $arguments the Composer arguments (from eZUpdateManager)
      * @param string $label     what the job does, for the list
+     * @param array  $options   snapshot: take a snapshot of composer.json and composer.lock under this id first and put
+     *                          it back when Composer fails (eZUpdateSnapshot); local_changes: ignore, refuse or stash
+     *                          the local changes of packages installed from source; for the kind rollback, snapshot
+     *                          is the snapshot to go back to
      * @return eZUpdateJob|string the job, or an error text
      */
-    public static function start( $kind, array $arguments, $label, $detach = true )
+    public static function start( $kind, array $arguments, $label, $detach = true, array $options = array() )
     {
         if ( !isset( self::$kinds[$kind] ) )
         {
@@ -167,6 +172,8 @@ class eZUpdateJob
             'finished'  => null,
             'user'      => $userName,
             'siteaccess' => isset( $GLOBALS['eZCurrentAccess']['name'] ) ? $GLOBALS['eZCurrentAccess']['name'] : '',
+            'snapshot'  => isset( $options['snapshot'] ) && eZUpdateSnapshot::isId( $options['snapshot'] ) ? $options['snapshot'] : '',
+            'local_changes' => isset( $options['local_changes'] ) && in_array( $options['local_changes'], eZUpdateSnapshot::LOCAL_CHANGES, true ) ? $options['local_changes'] : 'ignore',
         ) );
         $job->store();
         file_put_contents( self::logFile( $id ), '' );
@@ -299,9 +306,7 @@ class eZUpdateJob
         };
 
         $manager = eZUpdateManager::getInstance();
-        $write( "\x1b[1m$ composer " . implode( ' ', $job->data['arguments'] ) . "\x1b[0m\n" );
-        $result = $manager->run( $job->data['arguments'], null, $write );
-        $exit = $result['exit'];
+        $exit = self::runComposer( $job, $manager, $write );
         $write( "\n" );
 
         if ( $exit === 0 && $job->data['changes'] )
@@ -325,6 +330,60 @@ class eZUpdateJob
         fclose( $lock );
         fclose( $log );
         return $exit;
+    }
+
+    /**
+     * The Composer part of a job: the local changes policy, the snapshot, Composer itself, and the snapshot put back
+     * when Composer fails. A rollback job puts its snapshot back and runs composer install. Returns the exit code.
+     */
+    private static function runComposer( eZUpdateJob $job, eZUpdateManager $manager, $write )
+    {
+        $snapshot = isset( $job->data['snapshot'] ) ? (string)$job->data['snapshot'] : '';
+        if ( $job->data['kind'] === 'rollback' )
+        {
+            $write( "\x1b[1m" . ezpI18n::tr( 'extension/ezupdate', 'Putting back composer.json and composer.lock of snapshot %id, then composer install', null, array( '%id' => $snapshot ) ) . "\x1b[0m\n" );
+            $result = eZUpdateSnapshot::restore( $snapshot, $write );
+            if ( !$result['restored'] )
+            {
+                $write( $result['output'] . "\n" );
+            }
+            return $result['exit'];
+        }
+
+        $local = isset( $job->data['local_changes'] ) ? (string)$job->data['local_changes'] : 'ignore';
+        if ( $job->data['changes'] && $local !== 'ignore' )
+        {
+            $write( "\x1b[1m$ composer status\x1b[0m (" . $local . ")\n" );
+            $handled = eZUpdateSnapshot::handleLocalChanges( $local, $job->data['id'], function ( $line ) use ( $write ) { $write( $line . "\n" ); } );
+            if ( $handled !== true )
+            {
+                $write( $handled . "\n" );
+                return 1;
+            }
+        }
+        if ( $job->data['changes'] && $snapshot !== '' )
+        {
+            $taken = eZUpdateSnapshot::take( $snapshot, $job->data['label'] );
+            if ( !is_array( $taken ) )
+            {
+                $write( $taken . "\n" );
+                return 1;
+            }
+            $write( ezpI18n::tr( 'extension/ezupdate', 'Snapshot %id: composer.json and composer.lock as they were before this run.', null, array( '%id' => $snapshot ) ) . "\n" );
+        }
+
+        $write( "\x1b[1m$ composer " . implode( ' ', $job->data['arguments'] ) . "\x1b[0m\n" );
+        $result = $manager->run( $job->data['arguments'], null, $write );
+        if ( $result['exit'] !== 0 && $job->data['changes'] && $snapshot !== '' )
+        {
+            $write( "\n\x1b[1m" . ezpI18n::tr( 'extension/ezupdate', 'Composer failed: rolling back to snapshot %id.', null, array( '%id' => $snapshot ) ) . "\x1b[0m\n" );
+            $back = eZUpdateSnapshot::restore( $snapshot, $write );
+            $write( "\n" . ( $back['exit'] === 0
+                ? ezpI18n::tr( 'extension/ezupdate', 'Rolled back: the packages are as they were before this run.' )
+                : ezpI18n::tr( 'extension/ezupdate', 'The rollback failed too (exit %code); run "ezupdate.php rollback %id".', null, array( '%code' => $back['exit'], '%id' => $snapshot ) ) ) . "\n" );
+            $job->data['rolled_back'] = $back['exit'] === 0;
+        }
+        return $result['exit'];
     }
 
     /**

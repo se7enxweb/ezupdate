@@ -4,6 +4,17 @@ Changelog
 All notable changes. Versions follow the tags of
 [github.com/se7enxweb/ezupdate](https://github.com/se7enxweb/ezupdate/releases).
 
+Unreleased (branch appstore-wave1)
+----------------------------------
+
+- Added: Snapshots of composer.json and composer.lock (eZUpdateSnapshot): `require` and `update` take
+  `--snapshot=<id>` and put the snapshot back when Composer fails; the commands `snapshot`, `snapshots` and
+  `rollback <id>` (composer.json and composer.lock put back, then composer install).
+- Added: Local changes of packages installed from source (composer status): `--local-changes=refuse|stash`
+  stops the run or stashes them first (git stash, through git_manager); the command `local-changes`.
+- Added: Unit tests (phpunit.xml.dist, tests/unit).
+
+
 1.1.25 (2026-10-19)
 -------------------
 

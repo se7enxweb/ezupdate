@@ -62,6 +62,11 @@ RequireArguments[]
 RequireArguments[]=--ansi
 RequireArguments[]=--no-progress
 
+[SnapshotSettings]
+# How many snapshots of composer.json and composer.lock (require|update --snapshot, the App Store) are kept in
+# var/ezupdate/snapshots; the oldest go first.
+KeepSnapshots=30
+
 [JobSettings]
 # PHP scripts of the installation run after a successful update or install,
 # each with its arguments.

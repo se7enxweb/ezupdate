@@ -51,13 +51,23 @@ class Ezupdate extends \Exponential\Runnable\Command
                 "  fetch <server> <package> [--replace]   download a .ezpkg into the local package repository\n" .
                 "  require <vendor/name> [<constraint>] [--dry-run] [--prefer=dist|source]   install a package\n" .
                 "  update [--dry-run] [--prefer=dist|source]   update the packages composer.json names\n" .
+                "      require and update also take --snapshot=<id> (composer.json and composer.lock are kept first and\n" .
+                "      put back when Composer fails) and --local-changes=ignore|refuse|stash (packages installed from\n" .
+                "      source whose files were changed in place)\n" .
+                "  snapshot <id> [--label=<text>]         keep composer.json and composer.lock as they are now\n" .
+                "  snapshots [--json]                     the snapshots, newest first\n" .
+                "  rollback <id>                          put a snapshot's composer.json and composer.lock back, composer install\n" .
+                "  local-changes [--json]                 packages installed from source with local changes (composer status)\n" .
                 "  jobs                                   the recent runs, from here and from the admin\n" .
                 "  fund [--direct] [--json]               who the installed packages ask to be funded by, as composer fund\n",
             'use-session'    => false,
             'use-modules'    => true,
             'use-extensions' => true,
         ) );
-        $options = $this->startup( '[all][type:][composer][replace][dry-run][prefer:][direct][json][issues]', '', array(
+        $options = $this->startup( '[all][type:][composer][replace][dry-run][prefer:][direct][json][issues][snapshot:][local-changes:][label:]', '', array(
+            'snapshot' => 'require, update: keep composer.json and composer.lock under this id first, put them back when Composer fails',
+            'local-changes' => 'require, update: ignore (the default), refuse or stash the local changes of packages installed from source',
+            'label'    => 'snapshot: what the snapshot is for',
             'all'      => 'outdated: dependencies too, not only what composer.json names',
             'type'     => 'search: the package type on packagist.org (empty: any)',
             'composer' => 'search: ask Composer (every server in composer.json) instead of packagist.org',
@@ -72,6 +82,11 @@ class Ezupdate extends \Exponential\Runnable\Command
         $arguments = array_values( $options['arguments'] );
         $command   = isset( $arguments[0] ) ? $arguments[0] : 'status';
         $manager   = \eZUpdateManager::getInstance();
+        if ( !class_exists( 'eZUpdateSnapshot' ) )
+        {
+            // an update of the extension the autoload array does not know yet
+            require_once $this->scriptDir() . '/../../classes/ezupdatesnapshot.php';
+        }
         $exit      = 0;
 
         $fail = function ( $text ) use ( $cli, $script )
@@ -352,12 +367,79 @@ class Ezupdate extends \Exponential\Runnable\Command
                     $composerArguments = $manager->updateArguments( $dryRun, $options['prefer'] );
                     $label = 'Update' . ( $dryRun ? ', dry run' : '' );
                 }
-                $job = \eZUpdateJob::start( $command . ( $dryRun ? '-dry-run' : '' ), $composerArguments, $label, false );
+                $snapshotId = (string)$options['snapshot'];
+                if ( $snapshotId !== '' && !\eZUpdateSnapshot::isId( $snapshotId ) )
+                {
+                    $fail( '--snapshot: 8 to 64 letters, digits, - and _' );
+                }
+                $localChanges = $options['local-changes'] ? (string)$options['local-changes'] : 'ignore';
+                if ( !in_array( $localChanges, \eZUpdateSnapshot::LOCAL_CHANGES, true ) )
+                {
+                    $fail( '--local-changes: ignore, refuse or stash' );
+                }
+                $job = \eZUpdateJob::start( $command . ( $dryRun ? '-dry-run' : '' ), $composerArguments, $label, false,
+                    array( 'snapshot' => $snapshotId, 'local_changes' => $localChanges ) );
                 if ( !$job instanceof \eZUpdateJob )
                 {
                     $fail( $job );
                 }
                 $exit = $job->data['exit'] === 0 ? 0 : 1;
+                break;
+
+            case 'snapshot':
+                $snapshotId = isset( $arguments[1] ) ? (string)$arguments[1] : '';
+                $taken = \eZUpdateSnapshot::take( $snapshotId, (string)$options['label'] );
+                if ( !is_array( $taken ) )
+                {
+                    $fail( $taken );
+                }
+                $cli->output( 'PASS snapshot ' . $taken['id'] . ': ' . count( $taken['versions'] ) . ' locked packages' );
+                break;
+
+            case 'snapshots':
+                $snapshots = \eZUpdateSnapshot::fetchList();
+                if ( $options['json'] )
+                {
+                    $cli->output( json_encode( $snapshots, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+                    break;
+                }
+                foreach ( $snapshots as $snapshot )
+                {
+                    $cli->output( sprintf( '%-34s %s  %-12s %s', $snapshot['id'], date( 'Y-m-d H:i', $snapshot['time'] ), $snapshot['user'], $snapshot['label'] ) );
+                }
+                break;
+
+            case 'rollback':
+                $snapshotId = isset( $arguments[1] ) ? (string)$arguments[1] : '';
+                if ( !\eZUpdateSnapshot::fetch( $snapshotId ) )
+                {
+                    $fail( 'No snapshot ' . $snapshotId . '. "snapshots" lists them.' );
+                }
+                if ( !$manager->isInstallAllowed() && !$manager->isUpdateAllowed() )
+                {
+                    $fail( 'Installing and updating are switched off ([UpdateSettings] in ezupdate.ini).' );
+                }
+                $job = \eZUpdateJob::start( 'rollback', array(), 'Roll back to snapshot ' . $snapshotId, false, array( 'snapshot' => $snapshotId ) );
+                if ( !$job instanceof \eZUpdateJob )
+                {
+                    $fail( $job );
+                }
+                $exit = $job->data['exit'] === 0 ? 0 : 1;
+                break;
+
+            case 'local-changes':
+                $paths = \eZUpdateSnapshot::localChanges();
+                if ( $paths === false )
+                {
+                    $fail( 'composer status could not run' );
+                }
+                if ( $options['json'] )
+                {
+                    $cli->output( json_encode( $paths, JSON_UNESCAPED_SLASHES ) );
+                    break;
+                }
+                $cli->output( $paths ? implode( "\n", $paths ) : 'No local changes.' );
+                $exit = $paths ? 1 : 0;
                 break;
 
             case 'jobs':
