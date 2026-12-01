@@ -413,8 +413,11 @@ class eZUpdateJob
                 $write( ezpI18n::tr( 'extension/ezupdate', 'Skipped %command: not a PHP script of this installation.', null, array( '%command' => $line ) ) . "\n" );
                 continue;
             }
-            if ( function_exists( 'posix_geteuid' ) && posix_geteuid() === 0
-                 && strpos( (string)file_get_contents( $root . '/' . $script ), 'eZScript::instance' ) !== false )
+            // A script of the kernel's command line takes --allow-root-user: a classic one (eZScript::instance) and
+            // an entry point of the runnable commands (6.0.15: Exponential\Command\...::main( __FILE__ )) alike
+            $source = (string)file_get_contents( $root . '/' . $script );
+            if ( function_exists( 'posix_geteuid' ) && posix_geteuid() === 0 && !in_array( '--allow-root-user', $parts, true )
+                 && ( strpos( $source, 'eZScript::instance' ) !== false || strpos( $source, '::main( __FILE__' ) !== false ) )
             {
                 $parts[] = '--allow-root-user';
             }

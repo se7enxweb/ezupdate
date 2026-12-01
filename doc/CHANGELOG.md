@@ -15,6 +15,8 @@ Unreleased (branch appstore-wave1)
 - Fixed: Composer runs in an installation made with composer create-project se7enxweb/exponential get the
   kernel's version as COMPOSER_ROOT_VERSION; Composer took the root for 1.0.0 and refused every package that
   requires the kernel.
+- Fixed: The AfterRunCommands get --allow-root-user as root for the runnable entry points of 6.0.15
+  (bin/php/ezcache.php ...) too; the cache clear after a run failed as root, and the run with it.
 - Added: Unit tests (phpunit.xml.dist, tests/unit).
 
 
