@@ -4,8 +4,8 @@ Changelog
 All notable changes. Versions follow the tags of
 [github.com/se7enxweb/ezupdate](https://github.com/se7enxweb/ezupdate/releases).
 
-Unreleased (branch appstore-wave1)
-----------------------------------
+1.1.30 (2026-12-01)
+-------------------
 
 - Added: Snapshots of composer.json and composer.lock (eZUpdateSnapshot): `require` and `update` take
   `--snapshot=<id>` and put the snapshot back when Composer fails; the commands `snapshot`, `snapshots` and
