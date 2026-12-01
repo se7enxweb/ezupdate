@@ -12,6 +12,9 @@ Unreleased (branch appstore-wave1)
   `rollback <id>` (composer.json and composer.lock put back, then composer install).
 - Added: Local changes of packages installed from source (composer status): `--local-changes=refuse|stash`
   stops the run or stashes them first (git stash, through git_manager); the command `local-changes`.
+- Fixed: Composer runs in an installation made with composer create-project se7enxweb/exponential get the
+  kernel's version as COMPOSER_ROOT_VERSION; Composer took the root for 1.0.0 and refused every package that
+  requires the kernel.
 - Added: Unit tests (phpunit.xml.dist, tests/unit).
 
 

@@ -1238,7 +1238,36 @@ class eZUpdateManager
             }
         }
         $env['COMPOSER_NO_INTERACTION'] = '1';
+        if ( empty( $env['COMPOSER_ROOT_VERSION'] ) )
+        {
+            $rootVersion = $this->rootVersion();
+            if ( $rootVersion !== '' )
+            {
+                $env['COMPOSER_ROOT_VERSION'] = $rootVersion;
+            }
+        }
         return $env;
+    }
+
+    /**
+     * The version of the root package for Composer, when Composer cannot tell it: an installation made with
+     * composer create-project se7enxweb/exponential keeps the kernel's package name and has no version of its own,
+     * so Composer calls it 1.0.0 and refuses every package that requires the kernel (^6.0.14 ...). Then the root is
+     * the kernel, and its version is the kernel's (6.0.15). '' when the root is another package or states a version.
+     */
+    public function rootVersion()
+    {
+        $file = $this->projectPath() . '/composer.json';
+        $json = is_file( $file ) ? json_decode( (string)file_get_contents( $file ), true ) : null;
+        if ( !is_array( $json ) || !empty( $json['version'] ) || !isset( $json['name'] ) || $json['name'] !== 'se7enxweb/exponential' )
+        {
+            return '';
+        }
+        if ( !class_exists( 'eZPublishSDK' ) )
+        {
+            return '';
+        }
+        return eZPublishSDK::majorVersion() . '.' . eZPublishSDK::minorVersion() . '.' . eZPublishSDK::release();
     }
 
     /**
