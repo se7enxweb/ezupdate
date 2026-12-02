@@ -784,8 +784,8 @@
         <translation>Søg på packagist.org eller dine egne servere</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Exponential-udvidelser er af typen ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Exponential-udvidelser er af typen exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>

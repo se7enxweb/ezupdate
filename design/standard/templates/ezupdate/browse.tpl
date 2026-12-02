@@ -76,6 +76,6 @@
     {/if}
 </section>
 {else}
-<div class="a4-empty"><strong>{'Search packagist.org or your own servers'|i18n( 'extension/ezupdate' )}</strong><p>{'Exponential extensions are of the type ezpublish-legacy-extension.'|i18n( 'extension/ezupdate' )}</p></div>
+<div class="a4-empty"><strong>{'Search packagist.org or your own servers'|i18n( 'extension/ezupdate' )}</strong><p>{'Exponential extensions are of the type exponential-extension.'|i18n( 'extension/ezupdate' )}</p></div>
 {/if}
 {include uri='design:ezupdate/parts/footer.tpl'}

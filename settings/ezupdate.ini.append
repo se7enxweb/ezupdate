@@ -84,7 +84,7 @@ PerPage=25
 CacheTime=900
 # Package types offered in the search form: type=label (empty type: any).
 Types[]
-Types[ezpublish-legacy-extension]=Extensions
+Types[exponential-extension]=Extensions
 Types[ezpublish-legacy]=Kernel
 Types[library]=Libraries
 Types[]=Any type

@@ -787,8 +787,8 @@
         <translation>In packagist.org aut in servitris tuis quaerere</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Extensiones Exponential generis ezpublish-legacy-extension sunt.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Extensiones Exponential generis exponential-extension sunt.</translation>
     </message>
     <message>
         <source>Overview</source>

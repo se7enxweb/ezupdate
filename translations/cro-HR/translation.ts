@@ -784,8 +784,8 @@
         <translation>Pretražite packagist.org ili vlastite poslužitelje</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Exponential proširenja su vrste ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Exponential proširenja su vrste exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>

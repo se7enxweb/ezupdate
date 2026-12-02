@@ -784,8 +784,8 @@
         <translation>Hledat na packagist.org nebo na vlastních serverech</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Rozšíření Exponential jsou typu ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Rozšíření Exponential jsou typu exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>

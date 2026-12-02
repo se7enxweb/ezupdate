@@ -787,8 +787,8 @@
         <translation>nejghach: packagist.org pagh jabwI&apos;meylIj</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Exponential chelwI&apos;mey Segh: ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Exponential chelwI&apos;mey Segh: exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>

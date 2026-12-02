@@ -784,7 +784,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
+        <source>Exponential extensions are of the type exponential-extension.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

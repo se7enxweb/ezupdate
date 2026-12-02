@@ -17,6 +17,13 @@
  */
 class eZUpdatePackagist
 {
+    /**
+     * The Composer types of an Exponential extension: exponential-extension and the original name
+     * ezpublish-legacy-extension. The installer (se7enxweb/exponential-legacy-installer 2.2.6 and later) places both
+     * in extension/, so a search for either one finds both.
+     */
+    const EXTENSION_TYPES = array( 'exponential-extension', 'ezpublish-legacy-extension' );
+
     /** @var string Error text of the last failed call */
     public $error = '';
 
@@ -44,7 +51,18 @@ class eZUpdatePackagist
     public function types()
     {
         $types = (array)$this->setting( 'Types', array() );
-        return $types ? $types : array( 'ezpublish-legacy-extension' => 'Extension', '' => 'Any' );
+        return $types ? $types : array( 'exponential-extension' => 'Extension', '' => 'Any' );
+    }
+
+    /**
+     * The types packagist.org is asked for when the search is for $type ('' for any): both extension type names
+     * for either of them, else $type alone.
+     *
+     * @return string[]
+     */
+    public static function typesToAsk( $type )
+    {
+        return in_array( (string)$type, self::EXTENSION_TYPES, true ) ? self::EXTENSION_TYPES : array( (string)$type );
     }
 
     /**
@@ -62,36 +80,63 @@ class eZUpdatePackagist
             return false;
         }
         $perPage = max( 5, min( 100, (int)$this->setting( 'PerPage', 25 ) ) );
-        $parameters = array( 'q' => $query, 'page' => $page, 'per_page' => $perPage );
-        if ( $type !== '' )
+        // packagist.org filters by one type: an extension search asks once per extension type name and merges
+        $results = array();
+        $seen = array();
+        $total = 0;
+        $answered = false;
+        foreach ( self::typesToAsk( $type ) as $one )
         {
-            $parameters['type'] = $type;
+            $parameters = array( 'q' => $query, 'page' => $page, 'per_page' => $perPage );
+            if ( $one !== '' )
+            {
+                $parameters['type'] = $one;
+            }
+            $data = $this->get( '/search.json?' . http_build_query( $parameters ) );
+            if ( $data === false )
+            {
+                continue;
+            }
+            $answered = true;
+            $items = isset( $data['results'] ) ? $data['results'] : array();
+            $total += isset( $data['total'] ) ? (int)$data['total'] : count( $items );
+            foreach ( $items as $item )
+            {
+                $name = isset( $item['name'] ) ? (string)$item['name'] : '';
+                if ( isset( $seen[$name] ) )
+                {
+                    continue;
+                }
+                $seen[$name] = true;
+                $results[] = self::searchRow( $item );
+            }
         }
-        $data = $this->get( '/search.json?' . http_build_query( $parameters ) );
-        if ( $data === false )
+        if ( !$answered )
         {
             return false;
         }
-
-        $results = array();
-        foreach ( isset( $data['results'] ) ? $data['results'] : array() as $item )
-        {
-            $results[] = array(
-                'name'        => isset( $item['name'] ) ? (string)$item['name'] : '',
-                'description' => isset( $item['description'] ) ? (string)$item['description'] : '',
-                'url'         => isset( $item['url'] ) ? (string)$item['url'] : '',
-                'repository'  => isset( $item['repository'] ) ? (string)$item['repository'] : '',
-                'downloads'   => isset( $item['downloads'] ) ? (int)$item['downloads'] : 0,
-                'favers'      => isset( $item['favers'] ) ? (int)$item['favers'] : 0,
-                'abandoned'   => !empty( $item['abandoned'] ),
-            );
-        }
-        $total = isset( $data['total'] ) ? (int)$data['total'] : count( $results );
+        $this->error = '';
         return array(
             'results' => $results,
             'total'   => $total,
             'page'    => $page,
             'pages'   => max( 1, (int)ceil( $total / $perPage ) ),
+        );
+    }
+
+    /**
+     * One result of search.json as the browse view lists it.
+     */
+    private static function searchRow( array $item )
+    {
+        return array(
+            'name'        => isset( $item['name'] ) ? (string)$item['name'] : '',
+            'description' => isset( $item['description'] ) ? (string)$item['description'] : '',
+            'url'         => isset( $item['url'] ) ? (string)$item['url'] : '',
+            'repository'  => isset( $item['repository'] ) ? (string)$item['repository'] : '',
+            'downloads'   => isset( $item['downloads'] ) ? (int)$item['downloads'] : 0,
+            'favers'      => isset( $item['favers'] ) ? (int)$item['favers'] : 0,
+            'abandoned'   => !empty( $item['abandoned'] ),
         );
     }
 

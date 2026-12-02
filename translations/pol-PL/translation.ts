@@ -784,8 +784,8 @@
         <translation>Wyszukać w packagist.org lub na własnych serwerach</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>Rozszerzenia Exponential mają typ ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>Rozszerzenia Exponential mają typ exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>

@@ -786,8 +786,8 @@
         <translation>חיפוש ב־packagist.org או בשרתים שלך</translation>
     </message>
     <message>
-        <source>Exponential extensions are of the type ezpublish-legacy-extension.</source>
-        <translation>הרחבות Exponential הן מסוג ezpublish-legacy-extension.</translation>
+        <source>Exponential extensions are of the type exponential-extension.</source>
+        <translation>הרחבות Exponential הן מסוג exponential-extension.</translation>
     </message>
     <message>
         <source>Overview</source>
