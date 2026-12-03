@@ -392,7 +392,7 @@ class eZUpdateJob
      */
     private static function afterRun( $write )
     {
-        $ini = eZINI::instance( 'ezupdate.ini' );
+        $ini = eZUpdateManager::settings();
         if ( !$ini->hasVariable( 'JobSettings', 'AfterRunCommands' ) )
         {
             return 0;
@@ -452,7 +452,7 @@ class eZUpdateJob
      */
     private static function prune()
     {
-        $keep = (int)eZINI::instance( 'ezupdate.ini' )->variable( 'JobSettings', 'KeepJobs' );
+        $keep = (int)eZUpdateManager::settings()->variable( 'JobSettings', 'KeepJobs' );
         $files = glob( self::directory() . '/*.json' );
         if ( $keep < 1 || !$files || count( $files ) < $keep )
         {

@@ -32,7 +32,7 @@ class eZUpdatePackagist
 
     public function __construct()
     {
-        $this->ini = eZINI::instance( 'ezupdate.ini' );
+        $this->ini = eZUpdateManager::settings();
     }
 
     private function setting( $name, $default )

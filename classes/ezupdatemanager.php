@@ -31,7 +31,29 @@ class eZUpdateManager
 
     private function __construct()
     {
-        $this->ini = eZINI::instance( 'ezupdate.ini' );
+        $this->ini = self::settings();
+    }
+
+    /**
+     * ezupdate.ini. Where ezupdate is not an active extension of the siteaccess (the App Store front, which asks it
+     * for the PHP binary, for one) its settings directory is not read, and every setting warned "Undefined group:
+     * 'ComposerSettings' in ezupdate.ini". The settings it ships are read then instead.
+     *
+     * @return eZINI
+     */
+    public static function settings()
+    {
+        $ini = eZINI::instance( 'ezupdate.ini' );
+        if ( !$ini->hasGroup( 'ComposerSettings' ) )
+        {
+            // read directly, without the INI cache or overrides: settings/ezupdate.ini.append of this extension
+            $dir = eZExtension::baseDirectory() . '/ezupdate/settings';
+            if ( is_file( $dir . '/ezupdate.ini.append' ) )
+            {
+                $ini = new eZINI( 'ezupdate.ini', $dir, null, false, false, true );
+            }
+        }
+        return $ini;
     }
 
     /**
@@ -834,7 +856,7 @@ class eZUpdateManager
         {
             return $e->getMessage();
         }
-        $this->ini = eZINI::instance( 'ezupdate.ini' );
+        $this->ini = self::settings();
         return true;
     }
 
