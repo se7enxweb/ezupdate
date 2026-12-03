@@ -4,6 +4,14 @@ Changelog
 All notable changes. Versions follow the tags of
 [github.com/se7enxweb/ezupdate](https://github.com/se7enxweb/ezupdate/releases).
 
+1.1.32 (2026-12-02)
+-------------------
+
+- Fixed: On a siteaccess where ezupdate is not an active extension (an App Store front that asks it for the PHP
+  binary, for one) every read of its settings wrote "Undefined group: 'ComposerSettings' in ezupdate.ini" to the
+  error log. eZUpdateManager::settings() reads the settings the extension ships when the siteaccess has none, and
+  the manager, the Packagist search and the job runner read ezupdate.ini through it.
+
 1.1.30 (2026-12-01)
 -------------------
 
