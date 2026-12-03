@@ -148,3 +148,5 @@ version). See [LICENSE.md](LICENSE.md). Copyright (C) 1998 - 2026 Exponential Fo
 the extension skeleton is by Serhey Dolgushev (see [doc/CREDITS.md](doc/CREDITS.md)).
 
 Issues: https://github.com/se7enxweb/ezupdate/issues
+
+**Official status:** Officially Supported for Exponential 6.
