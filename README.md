@@ -114,7 +114,7 @@ Requirements
 ------------
 
 - Exponential 6 (the extension also runs on the legacy kernel it grew from).
-- PHP 7.4 or later (tested up to PHP 8.5), with `proc_open`, and `curl` for
+- PHP 7.4 or later (tested up to PHP 8.6), with `proc_open`, and `curl` for
   fetching pages and packages.
 - Composer 2 on the server, or a `composer.phar` (found on its own; see
   `[ComposerSettings]`).

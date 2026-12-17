@@ -11,7 +11,7 @@ installation root, the directory that holds `index.php` and `composer.json`.
 | Need | Why | Check |
 |---|---|---|
 | Exponential 6 | the admin, the settings, the module system | `/ezinfo/about` in the admin |
-| PHP 7.4 or later | the extension's code (tested up to PHP 8.5) | `php -v` |
+| PHP 7.4 or later | the extension's code (tested up to PHP 8.6) | `php -v` |
 | `proc_open` allowed | Composer and the background runs are started with it | `php -r 'var_dump(function_exists("proc_open"));'` |
 | `curl` | packagist.org, package servers, page fetching | `php -m \| grep curl` |
 | Composer 2 | the work itself | `composer --version` |
